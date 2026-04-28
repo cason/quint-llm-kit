@@ -24,6 +24,14 @@ RUN ln -sf /usr/lib/jvm/java-21-openjdk-$(dpkg --print-architecture) /usr/lib/jv
 ENV JAVA_HOME=/usr/lib/jvm/java-21-openjdk
 ENV PATH=$JAVA_HOME/bin:$PATH
 
+# Additional certificates (e.g., when running behind a VPN)
+ARG CERT_FILE="extra_cert.crt"
+# Required by curl
+COPY ${CERT_FILE} /usr/local/share/ca-certificates/
+RUN update-ca-certificates -v
+# Required by npm
+ENV NODE_EXTRA_CA_CERTS=/usr/local/share/ca-certificates/${CERT_FILE}
+
 # Install Node.js (required for Claude Code)
 RUN curl -fsSL https://deb.nodesource.com/setup_20.x | bash - \
 	&& apt-get install -y nodejs \
