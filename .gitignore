@@ -27,3 +27,6 @@ coverage/
 
 # OS artifacts
 .DS_Store
+
+# Certificate for Docker
+extra_cert.crt
