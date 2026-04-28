@@ -4,6 +4,7 @@ set -ex
 
 CLAUDE_SETTINGS="settings.json"
 TOKEN_FILE=${TOKEN_FILE-token}
+INTERVAL=${INTERVAL-5m}
 
 if [ "$1" = "-f" ]
 then
@@ -34,14 +35,22 @@ fi
 # The authentication comes from the token file
 [ -e "$TOKEN_FILE" ] || touch "${TOKEN_FILE}"
 
-# Generate a new token
-circle-token token-only > "${TOKEN_FILE}-new"
-
-# If there is a new token, copy it to the docker
-if ! diff -q "${TOKEN_FILE}-new" "${TOKEN_FILE}"
-then
-	cp "${TOKEN_FILE}-new" "${TOKEN_FILE}"
+# Set BACKGROUND variable to run this forever
+while true
+do
+	# Generate a new token
+	circle-token token-only > "${TOKEN_FILE}-new"
 	
-	docker cp "${TOKEN_FILE}" ${DOCKER_NAME}:${DOCKER_CLAUDE_TOKEN}
-	docker exec -u 0 ${DOCKER_NAME} chown dev:dev ${DOCKER_CLAUDE_TOKEN}
-fi
+	# If there is a new token, copy it to the docker
+	if ! diff -q "${TOKEN_FILE}-new" "${TOKEN_FILE}"
+	then
+		cp "${TOKEN_FILE}-new" "${TOKEN_FILE}"
+
+		docker cp "${TOKEN_FILE}" ${DOCKER_NAME}:${DOCKER_CLAUDE_TOKEN}
+		docker exec -u 0 ${DOCKER_NAME} chown dev:dev ${DOCKER_CLAUDE_TOKEN}
+	fi
+
+	[ "$BACKGROUND" ] || break
+
+	sleep $INTERVAL
+done
